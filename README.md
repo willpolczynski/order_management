@@ -1,6 +1,6 @@
 # SettlementHub
 
-**Architecture proposal 0.1 · Awaiting product review · Documentation only**
+**Milestone 1 · Synthetic trade intake**
 
 SettlementHub will accept synthetic US equity executions, derive settlement obligations and track simulated delivery versus payment (DvP). An operator should be able to answer three questions for each execution. What is due? Did both legs settle? What evidence supports that status?
 
@@ -20,8 +20,21 @@ SettlementHub will accept synthetic US equity executions, derive settlement obli
 | Simulated atomic exchange | Both obligations complete together or neither completes. No account balances, real assets, clearing or payment rails. |
 | Local, single-tenant sandbox | Only seeded fictional parties and instruments. No customer records, external adapters, SWIFT traffic or public deployment. |
 
-## First demonstration
+## Planned settlement demonstration
 
 Submit a buy for 100 shares at USD 12.3456. Retry the request while RabbitMQ is offline. Restore the broker and advance the simulation to the due date. The operator should see one instruction, USD 1,234.56 due, one settlement and an ordered history. Repeat with a simulated delivery failure and verify neither leg completes.
 
-The proposed runtime uses Docker Compose. No services, dependencies or start commands are installed by this proposal. Development begins after review.
+## Run intake locally
+
+Use Docker Compose v2 and OpenSSL. Generate the local .env once on first setup. Preserve it with the PostgreSQL volume across restarts.
+
+```sh
+umask 077
+test -e .env || printf 'POSTGRES_PASSWORD=%s\nAPP_PASSWORD=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
+docker compose up -d --build
+docker compose run --rm api python -m pytest -q -p no:cacheprovider
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) and submit the [example](docs/contracts.md) with its Idempotency-Key. Expect 202, then 200 for a retry. Retrieve the returned ID and its events after running `docker compose restart`. Tests add synthetic records. Stop with `docker compose down` to keep the database volume.
+
+Only intake and read endpoints run today. Trades remain RECEIVED with pending outbox rows. The design documents describe subsequent validation, RabbitMQ processing, simulated settlement and the React dashboard. Keep this unauthenticated sandbox on loopback.

@@ -1,0 +1,33 @@
+services:
+  db:
+    build: backend/migrations
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
+    volumes:
+      - trades:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+  api:
+    build: backend
+    environment:
+      PGHOST: db
+      PGDATABASE: postgres
+      PGUSER: intake
+      PGPASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+  gateway:
+    build: gateway
+    depends_on: [api]
+    networks: [default, edge]
+    ports: ["127.0.0.1:8000:8000"]
+volumes:
+  trades:
+networks:
+  edge: {}
+  default:
+    internal: true
