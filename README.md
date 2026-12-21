@@ -1,0 +1,27 @@
+# SettlementHub
+
+**Architecture proposal 0.1 · Awaiting product review · Documentation only**
+
+SettlementHub will accept synthetic US equity executions, derive settlement obligations and track simulated delivery versus payment (DvP). An operator should be able to answer three questions for each execution. What is due? Did both legs settle? What evidence supports that status?
+
+## Review guide
+
+1. [Architecture and proposed repository](docs/architecture.md) covers process boundaries, message delivery and recovery.
+2. [Trade model, ER diagram and lifecycle](docs/domain.md) defines financial rules and allowed transitions.
+3. [OpenAPI contract](docs/openapi.yaml) specifies intake and operator queries. [Worked examples](docs/contracts.md) follow one trade across HTTP and RabbitMQ.
+4. [Delivery plan](docs/plan.md) links milestones to prioritized stories, acceptance tests and risks.
+
+## Decisions for approval
+
+| Proposed default | Consequence |
+|---|---|
+| One execution produces one gross USD instruction | Whole shares only. No allocations, netting, fees, amendments, cancellations or partial fills within an instruction. |
+| T+1 using a versioned synthetic calendar | A controllable clock makes weekends, holidays and late submissions reproducible. |
+| Simulated atomic exchange | Both obligations complete together or neither completes. No account balances, real assets, clearing or payment rails. |
+| Local, single-tenant sandbox | Only seeded fictional parties and instruments. No customer records, external adapters, SWIFT traffic or public deployment. |
+
+## First demonstration
+
+Submit a buy for 100 shares at USD 12.3456. Retry the request while RabbitMQ is offline. Restore the broker and advance the simulation to the due date. The operator should see one instruction, USD 1,234.56 due, one settlement and an ordered history. Repeat with a simulated delivery failure and verify neither leg completes.
+
+The proposed runtime uses Docker Compose. No services, dependencies or start commands are installed by this proposal. Development begins after review.
